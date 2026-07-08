@@ -4,10 +4,13 @@
  */
 package com.kleiverun.jobtracker.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import java.time.LocalDate;
 
 /**
@@ -24,6 +27,11 @@ public class JobApplication {
     private String status;
     private LocalDate appliedDate;
     private String notes;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "user_id")
+    @JsonIgnore 
+    private User user;
+
     
     public JobApplication(){
         
@@ -35,7 +43,13 @@ public class JobApplication {
         this.appliedDate = appliedDate;
         this.notes = notes;
     }
+    public User getUser() {
+        return user;
+    }
 
+    public void setUser(User user) {
+        this.user = user;
+    }
     public Long getId() {
         return id;
     }

@@ -1,11 +1,9 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.kleiverun.jobtracker.controller;
 
-import com.kleiverun.jobtracker.model.JobApplication;
+import java.security.Principal;
 import java.util.List;
+import com.kleiverun.jobtracker.model.JobApplication;
+import com.kleiverun.jobtracker.service.JobApplicationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,57 +13,50 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.kleiverun.jobtracker.service.JobApplicationService;
 
-/**
- *
- * @author kleiv
- */
 @RestController
 @RequestMapping("/api/applications")
 public class JobApplicationController {
-    
+
     private final JobApplicationService service;
-    
-    public JobApplicationController(JobApplicationService service){
-        this.service = service; 
-    }
-    
-    // GET /api/applications  -> list all
-    @GetMapping
-    public List<JobApplication> getAll() {
-        return service.findAll();
+
+    public JobApplicationController(JobApplicationService service) {
+        this.service = service;
     }
 
-    // GET /api/applications/{id}  -> get one, or 404 if not found
+    @GetMapping
+    public List<JobApplication> getAll(Principal principal) {
+        return service.findAllForUser(principal.getName());
+    }
+
     @GetMapping("/{id}")
-    public ResponseEntity<JobApplication> getById(@PathVariable Long id) {
-        return service.findById(id)
+    public ResponseEntity<JobApplication> getById(@PathVariable Long id, Principal principal) {
+        return service.findByIdForUser(id, principal.getName())
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // POST /api/applications  -> create new
     @PostMapping
-    public ResponseEntity<JobApplication> create(@RequestBody JobApplication application) {
-        JobApplication saved = service.save(application);
+    public ResponseEntity<JobApplication> create(@RequestBody JobApplication application, Principal principal) {
+        JobApplication saved = service.create(application, principal.getName());
         return ResponseEntity.status(201).body(saved);
     }
 
-    // PUT /api/applications/{id}  -> update, or 404 if not found
     @PutMapping("/{id}")
-    public ResponseEntity<JobApplication> update(@PathVariable Long id, @RequestBody JobApplication application) {
-        JobApplication updated = service.update(id, application);
+    public ResponseEntity<JobApplication> update(@PathVariable Long id, @RequestBody JobApplication application, Principal principal) {
+        JobApplication updated = service.update(id, application, principal.getName());
         if (updated == null) {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(updated);
     }
 
-    // DELETE /api/applications/{id}  -> delete
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        service.deleteById(id);
+    public ResponseEntity<Void> delete(@PathVariable Long id, Principal principal) {
+        boolean deleted = service.deleteForUser(id, principal.getName());
+        if (!deleted) {
+            return ResponseEntity.notFound().build();
+        }
         return ResponseEntity.noContent().build();
     }
 }

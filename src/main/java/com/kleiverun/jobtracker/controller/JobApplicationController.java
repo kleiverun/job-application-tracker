@@ -1,5 +1,6 @@
 package com.kleiverun.jobtracker.controller;
 
+import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
 import com.kleiverun.jobtracker.model.JobApplication;
@@ -37,13 +38,13 @@ public class JobApplicationController {
     }
 
     @PostMapping
-    public ResponseEntity<JobApplication> create(@RequestBody JobApplication application, Principal principal) {
+    public ResponseEntity<JobApplication> create(@Valid @RequestBody JobApplication application, Principal principal) {
         JobApplication saved = service.create(application, principal.getName());
         return ResponseEntity.status(201).body(saved);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<JobApplication> update(@PathVariable Long id, @RequestBody JobApplication application, Principal principal) {
+    public ResponseEntity<JobApplication> update(@PathVariable Long id, @Valid @RequestBody JobApplication application, Principal principal) {
         JobApplication updated = service.update(id, application, principal.getName());
         if (updated == null) {
             return ResponseEntity.notFound().build();

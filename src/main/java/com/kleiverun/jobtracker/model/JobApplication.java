@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.kleiverun.jobtracker.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -11,31 +7,36 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDate;
 
-/**
- *
- * @author kleiv
- */
 @Entity
 public class JobApplication {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id; 
+    private Long id;
+
+    @NotBlank(message = "Company is required")
     private String company;
+
+    @NotBlank(message = "Position is required")
     private String position;
+
+    @NotBlank(message = "Status is required")
     private String status;
+
     private LocalDate appliedDate;
     private String notes;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "user_id")
-    @JsonIgnore 
+    @JsonIgnore
     private User user;
 
-    
-    public JobApplication(){
-        
+    public JobApplication() {
     }
+
     public JobApplication(String company, String position, String status, LocalDate appliedDate, String notes) {
         this.company = company;
         this.position = position;
@@ -43,13 +44,7 @@ public class JobApplication {
         this.appliedDate = appliedDate;
         this.notes = notes;
     }
-    public User getUser() {
-        return user;
-    }
 
-    public void setUser(User user) {
-        this.user = user;
-    }
     public Long getId() {
         return id;
     }
@@ -98,4 +93,11 @@ public class JobApplication {
         this.notes = notes;
     }
 
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
+    }
 }

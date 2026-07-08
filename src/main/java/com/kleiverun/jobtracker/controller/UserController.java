@@ -1,5 +1,9 @@
 package com.kleiverun.jobtracker.controller;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import com.kleiverun.jobtracker.model.User;
 import com.kleiverun.jobtracker.service.UserService;
 import org.springframework.http.ResponseEntity;
@@ -19,7 +23,7 @@ public class UserController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
         try {
             User created = userService.register(
                     request.username(),
@@ -32,7 +36,15 @@ public class UserController {
         }
     }
 
-    // Small record describing the JSON we expect when registering
-    public record RegisterRequest(String username, String email, String password) {
+    public record RegisterRequest(
+            @NotBlank(message = "Username is required")
+            String username,
+
+            @Email(message = "Email must be a valid email address")
+            String email,
+
+            @NotBlank(message = "Password is required")
+            @Size(min = 8, message = "Password must be at least 8 characters")
+            String password) {
     }
 }

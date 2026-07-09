@@ -7,7 +7,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -42,9 +41,16 @@ class JobApplicationApiIntegrationTest {
     }
 
     @Test
-    void applicationsEndpoint_worksWithValidLogin() throws Exception {
-        // First register a user
-        String json = """
+    void invalidTokenIsRejected() throws Exception {
+        mockMvc.perform(get("/api/applications")
+                        .header("Authorization", "Bearer not.a.real.token"))
+                .andExpect(status().isUnauthorized()); // 401
+    }
+
+    @Test
+    void applicationsEndpoint_worksWithValidToken() throws Exception {
+        // 1. Register a user
+        String registerJson = """
                 {
                     "username": "loginuser",
                     "email": "loginuser@example.com",
@@ -54,12 +60,37 @@ class JobApplicationApiIntegrationTest {
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json))
+                        .content(registerJson))
                 .andExpect(status().isCreated());
 
-        // Then access a protected endpoint with that user's credentials
+        // 2. Log in and read the token from the response
+        String loginJson = """
+                {
+                    "username": "loginuser",
+                    "password": "password123"
+                }
+                """;
+
+        String response = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        String token = extractToken(response);
+
+        // 3. Use the token to reach a protected endpoint
         mockMvc.perform(get("/api/applications")
-                        .with(httpBasic("loginuser", "password123")))
+                        .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()); // 200
+    }
+
+    // Pulls the token value out of {"token":"..."}
+    private String extractToken(String json) {
+        int start = json.indexOf(":\"") + 2;
+        int end = json.lastIndexOf("\"");
+        return json.substring(start, end);
     }
 }

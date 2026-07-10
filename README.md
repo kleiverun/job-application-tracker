@@ -19,7 +19,7 @@ with Spring Boot, Spring Security, and stateless token-based authentication.
 - Data persistence with Spring Data JPA (no hand-written SQL for standard operations)
 - Correct RESTful HTTP status codes (`200`, `201`, `204`, `400`, `401`, `404`)
 - **Unit and integration tests**, including tests that verify the security rules
-
+- **Rate limiting** on the login endpoint (Bucket4j) — 5 attempts per minute per IP, to blunt brute-force attacks
 ## Tech stack
 
 | Layer | Technology |
@@ -248,6 +248,7 @@ MySQL server. The suite covers:
 - **Integration tests** (MockMvc) — protected endpoints reject unauthenticated
   requests and invalid tokens, registration is open, and a valid token grants
   access
+- Added test for the ratelimiting 
 
 ## Project structure
 
@@ -286,6 +287,19 @@ src/main/java/com/kleiverun/jobtracker
   authenticated user, so one user can never read or modify another user's data.
 - Missing or invalid credentials return `401 Unauthorized` rather than `403`,
   which is the semantically correct response for an unauthenticated request.
+- The login endpoint is **rate limited** with Bucket4j: 5 attempts per minute per
+  IP address, after which requests are rejected with `429 Too Many Requests`. The
+  check runs *before* password verification, so an attacker cannot force the
+  server to do expensive BCrypt work. Tokens refill over time, so a legitimate
+  user who mistypes their password is never locked out permanently.
+- Two known limitations of the current implementation, both acceptable for a
+  single-instance development setup:
+  - The client IP comes from `getRemoteAddr()`, which reports the proxy's address
+    if the app runs behind one. A production deployment would need to read
+    `X-Forwarded-For` from a trusted proxy.
+  - Buckets are held in an in-memory map that never expires entries, and is not
+    shared between instances. Redis or a cache with a TTL would be needed to scale
+    horizontally.
 
 ## Possible future improvements
 
@@ -295,3 +309,4 @@ src/main/java/com/kleiverun/jobtracker
 - Move the JWT secret and database password to environment variables
 - API documentation with OpenAPI / Swagger UI
 - Containerize with Docker for a one-command setup
+- Move rate limiting to Redis so limits are shared across instances and buckets expire

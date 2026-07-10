@@ -15,21 +15,25 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
+import com.kleiverun.jobtracker.service.RateLimitService;
+import jakarta.servlet.http.HttpServletRequest;
 @RestController
 @RequestMapping("/api/auth")
 public class UserController {
 
-    private final UserService userService;
+private final UserService userService;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final RateLimitService rateLimitService;
 
     public UserController(UserService userService,
                           AuthenticationManager authenticationManager,
-                          JwtService jwtService) {
+                          JwtService jwtService,
+                          RateLimitService rateLimitService) {
         this.userService = userService;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.rateLimitService = rateLimitService;
     }
 
     @PostMapping("/register")
@@ -47,9 +51,17 @@ public class UserController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request,
+                                   HttpServletRequest servletRequest) {
+
+        String clientIp = servletRequest.getRemoteAddr();
+
+        if (!rateLimitService.tryConsume(clientIp)) {
+            return ResponseEntity.status(429)
+                    .body("Too many login attempts. Please try again later.");
+        }
+
         try {
-            // Throws if the username or password is wrong
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.username(), request.password())
             );
